@@ -1,0 +1,23 @@
+@model VoteBox
+@{
+    var viewer = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
+    var choice = Model.Votes.FirstOrDefault(v => v.UserId == viewer)?.Value ?? 0;
+    bool canVote = viewer != 0 && viewer != Model.OwnerId;
+}
+<form class="vote" asp-controller="Question" asp-action="Vote" method="post">
+    <input type="hidden" name="id" value="@Model.QuestionId"/>
+    <input type="hidden" name="answerId" value="@Model.AnswerId"/>
+    @if(canVote){<button name="value" value="1" aria-label="Artı oy" aria-pressed="@(choice == 1 ? "true" : "false")">↑</button>}
+    <output>@Model.Votes.Sum(v => v.Value) oy</output>
+    @if(canVote){<button name="value" value="-1" aria-label="Eksi oy" aria-pressed="@(choice == -1 ? "true" : "false")">↓</button>}
+</form>
+@if (canVote)
+{
+    <details><summary>Bildir</summary>
+        <form asp-controller="Question" asp-action="Report" method="post">
+            <input type="hidden" name="id" value="@Model.QuestionId"/><input type="hidden" name="answerId" value="@Model.AnswerId"/>
+            <textarea class="form-control my-2" aria-label="Bildirim gerekçesi" placeholder="Neden bildiriyorsun?" name="reason" required minlength="5" maxlength="500"></textarea>
+            <button class="btn btn-sm btn-primary">Yöneticiye ilet</button>
+        </form>
+    </details>
+}

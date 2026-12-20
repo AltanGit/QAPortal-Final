@@ -1,0 +1,82 @@
+@model Discussion
+@{
+    var q = Model.Question;
+    ViewData["Title"] = q.Title;
+    bool mine = q.UserId == Model.ViewerId;
+    bool signed = Model.ViewerId != 0;
+}
+<div class="trail"><a href="/">Sorular</a> / <a href="/?category=@q.CategoryId">@q.Category.Name</a></div>
+@if (!Model.Published)
+{
+    <div class="alert alert-warning">@(q.IsActive && q.Category.IsActive ? "Bu soru onay bekliyor." : "Bu soru yayından kaldırıldı.")</div>
+}
+<div class="columns">
+<section>
+    <article class="panel post">
+        <div class="meta"><a class="author" href="/Home/Member/@q.UserId">@q.User.FullName</a> · @q.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+            @if(q.IsSolved) { <span class="solved">✓ Çözüldü</span> }
+        </div>
+        <h1>@q.Title</h1>
+        <div class="prose">@q.Content</div>
+        <div class="chips">@foreach (var t in q.QuestionTags) { <a href="/?tag=@t.TagId">#@t.Tag.Name</a> }</div>
+        <div class="tools">
+            @if (Model.Published) { <partial name="_Vote" model="@(new VoteBox(q.Id, null, q.UserId, q.Votes))"/> }
+            @if (mine && q.IsActive)
+            {
+                <a href="/Question/Edit/@q.Id">Düzenle</a>
+                @if (!q.Answers.Any()) { <form asp-action="Remove" asp-route-id="@q.Id" method="post" data-confirm><button class="link danger">Sil</button></form> }
+            }
+        </div>
+    </article>
+    <h2 class="my-4">@q.Answers.Count yanıt</h2>
+    @foreach (var a in q.Answers.OrderByDescending(a => a.IsAccepted).ThenByDescending(a => a.Votes.Sum(v => v.Value)).ThenBy(a => a.CreatedAt))
+    {
+        <article class="panel post @(a.IsAccepted ? "best" : "")" id="answer-@a.Id">
+            <div class="meta"><a class="author" href="/Home/Member/@a.UserId">@a.User.FullName</a> · @a.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                @if(a.IsAccepted) { <span class="solved">✓ Kabul edilen çözüm</span> }
+            </div>
+            <div class="prose">@a.Content</div>
+            @if (Model.Published)
+            {
+                <div class="tools">
+                    <partial name="_Vote" model="@(new VoteBox(q.Id, a.Id, a.UserId, a.Votes))"/>
+                    @if (mine)
+                    {
+                        <form asp-action="Accept" method="post"><input type="hidden" name="answerId" value="@a.Id"/><button class="link">@(a.IsAccepted ? "Çözümü kaldır" : "✓ Çözüm seç")</button></form>
+                    }
+                    @if (Model.ViewerId == a.UserId)
+                    {
+                        <form asp-action="RemoveAnswer" method="post" data-confirm><input type="hidden" name="answerId" value="@a.Id"/><button class="link danger">Sil</button></form>
+                    }
+                </div>
+                @if (Model.ViewerId == a.UserId)
+                {
+                    <details><summary>Yanıtı düzenle</summary>
+                        <form asp-action="Reply" asp-route-id="@q.Id" method="post">
+                            <input type="hidden" name="answerId" value="@a.Id"/>
+                            <textarea class="form-control my-3" aria-label="Yanıt" name="content" required minlength="10" maxlength="8000" rows="5">@a.Content</textarea>
+                            <button class="btn btn-primary">Güncelle</button>
+                        </form>
+                    </details>
+                }
+            }
+        </article>
+    }
+    @if(Model.Published && signed)
+    {
+        <form class="panel post" asp-action="Reply" asp-route-id="@q.Id" method="post" id="reply">
+            <h3><label for="newAnswer">Yanıtın</label></h3>
+            <textarea class="form-control my-3" id="newAnswer" name="content" placeholder="Çözümü adım adım açıkla…" rows="6" required minlength="10" maxlength="8000"></textarea>
+            <button class="btn btn-primary">Yanıtı yayınla</button>
+        </form>
+    }
+    else if (!signed)
+    { <a class="btn btn-primary" href="/Account/Login?returnUrl=/Question/Detail/@q.Id">Yanıtlamak için giriş yap</a> }
+</section>
+<aside class="panel side">
+    <h3>@q.Category.Name</h3>
+    <p>@q.Category.Description</p>
+    <p>@q.ViewCount görüntüleme · @q.Answers.Count yanıt</p>
+    @if (signed && Model.Published) { <a href="#reply" class="btn btn-primary w-100">Yanıt yaz</a> }
+    @if(User.IsInRole("Admin")) { <a class="related" href="/AdminQuestion/Edit/@q.Id">Yönetim panelinde aç →</a> }
+</aside></div>

@@ -1,0 +1,182 @@
+@* Dosya: Views/AdminUser/Index.cshtml *@
+@model List<QAPortal.Models.ViewModels.Admin.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="input-group" style="max-width: 380px;">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="userSearchInput" class="form-control border-start-0" placeholder="Ad, kullanıcı adı veya e-posta ara..." />
+        </div>
+        <span class="badge text-bg-light border text-muted px-3 py-2">
+            Toplam <strong id="userCountBadge">@Model.Count</strong> üye
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Kullanıcı</th>
+                    <th>E-Posta</th>
+                    <th class="text-center">İtibar</th>
+                    <th class="text-center">Katkı</th>
+                    <th style="width: 150px;">Rol</th>
+                    <th class="text-center">Aktif</th>
+                    <th class="pe-4">Kayıt Tarihi</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody">
+                @foreach (var u in Model)
+                {
+                    <tr data-id="@u.Id">
+                        <td class="ps-4">
+                            <div class="fw-semibold text-dark">@u.FullName</div>
+                            <div class="small text-muted">@@@u.Username</div>
+                        </td>
+                        <td class="small">@u.Email</td>
+                        <td class="text-center">
+                            <span class="badge text-bg-warning bg-opacity-25 text-dark fw-semibold">
+                                <i class="bi bi-star-fill text-warning me-1"></i>@u.ReputationScore
+                            </span>
+                        </td>
+                        <td class="text-center small text-muted">
+                            @u.QuestionCount soru • @u.AnswerCount cevap
+                        </td>
+                        <td>
+                            <select class="form-select form-select-sm js-role-select" data-id="@u.Id" data-prev="@u.Role">
+                                <option value="User" selected="@(u.Role == "User" ? "selected" : null)">User</option>
+                                <option value="Admin" selected="@(u.Role == "Admin" ? "selected" : null)">Admin</option>
+                            </select>
+                        </td>
+                        <td class="text-center">
+                            <div class="form-check form-switch d-inline-block">
+                                <input class="form-check-input js-toggle-user" type="checkbox" role="switch"
+                                       data-id="@u.Id" @(u.IsActive ? "checked" : "") />
+                            </div>
+                        </td>
+                        <td class="small text-muted pe-4">@u.CreatedAt.ToString("dd.MM.yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const tableBody = document.getElementById('userTableBody');
+            const searchInput = document.getElementById('userSearchInput');
+            const countBadge = document.getElementById('userCountBadge');
+            let searchTimer = null;
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+            }
+
+            async function loadUsers(search = '') {
+                const res = await fetch(`/AdminUser/GetList?search=${encodeURIComponent(search)}`);
+                const result = await res.json();
+
+                if (!result.success) {
+                    showToast(result.message, 'danger');
+                    return;
+                }
+
+                countBadge.textContent = result.data ? result.data.length : 0;
+
+                if (!result.data || result.data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Eşleşen kullanıcı bulunamadı.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = result.data.map(u => {
+                    const dateStr = new Date(u.createdAt).toLocaleDateString('tr-TR');
+                    return `
+                        <tr data-id="${u.id}">
+                            <td class="ps-4">
+                                <div class="fw-semibold text-dark">${escapeHtml(u.fullName)}</div>
+                                <div class="small text-muted">@@${escapeHtml(u.username)}</div>
+                            </td>
+                            <td class="small">${escapeHtml(u.email)}</td>
+                            <td class="text-center">
+                                <span class="badge text-bg-warning bg-opacity-25 text-dark fw-semibold">
+                                    <i class="bi bi-star-fill text-warning me-1"></i>${u.reputationScore}
+                                </span>
+                            </td>
+                            <td class="text-center small text-muted">${u.questionCount} soru • ${u.answerCount} cevap</td>
+                            <td>
+                                <select class="form-select form-select-sm js-role-select" data-id="${u.id}" data-prev="${escapeHtml(u.role)}">
+                                    <option value="User" ${u.role === 'User' ? 'selected' : ''}>User</option>
+                                    <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+                                </select>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input js-toggle-user" type="checkbox" role="switch"
+                                           data-id="${u.id}" ${u.isActive ? 'checked' : ''} />
+                                </div>
+                            </td>
+                            <td class="small text-muted pe-4">${dateStr}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            searchInput.addEventListener('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => loadUsers(searchInput.value.trim()), 250);
+            });
+
+            tableBody.addEventListener('change', async function (e) {
+                const toggle = e.target.closest('.js-toggle-user');
+                if (toggle) {
+                    const formData = new FormData();
+                    formData.append('id', toggle.dataset.id);
+                    const res = await fetch('/AdminUser/ToggleActive', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': token },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    showToast(result.message, result.success ? 'success' : 'danger');
+                    if (!result.success) toggle.checked = !toggle.checked;
+                    return;
+                }
+
+                const roleSelect = e.target.closest('.js-role-select');
+                if (roleSelect) {
+                    const newRole = roleSelect.value;
+                    const prevRole = roleSelect.dataset.prev;
+
+                    const formData = new FormData();
+                    formData.append('id', roleSelect.dataset.id);
+                    formData.append('role', newRole);
+
+                    const res = await fetch('/AdminUser/ChangeRole', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': token },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    showToast(result.message, result.success ? 'success' : 'danger');
+                    if (result.success) {
+                        roleSelect.dataset.prev = newRole;
+                    } else {
+                        roleSelect.value = prevRole;
+                    }
+                }
+            });
+        })();
+    </script>
+}

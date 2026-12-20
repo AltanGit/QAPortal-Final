@@ -1,0 +1,23 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Üye ol"; }
+<form class="panel formcard auth" asp-action="Register" method="post">
+    <img src="~/mark.svg" alt="" width="44" height="44"/>
+    <h1>Üye ol</h1>
+    <p>Soru sor, yanıtla ve sana yardımcı olan çözümü seç.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+
+    <label asp-for="FullName">Ad soyad</label>
+    <input class="form-control" asp-for="FullName" autocomplete="name" required/>
+    <label asp-for="Username">Kullanıcı adı</label>
+    <input class="form-control" asp-for="Username" autocomplete="username" required/>
+    <label asp-for="Email">E-posta</label>
+    <input class="form-control" asp-for="Email" autocomplete="email" required/>
+    <label asp-for="Password">Parola</label>
+    <input class="form-control" asp-for="Password" autocomplete="new-password" required/>
+    <small>En az 8 karakter, büyük ve küçük harf, rakam ve özel karakter kullan.</small>
+    <label asp-for="ConfirmPassword">Parolayı doğrula</label>
+    <input class="form-control" asp-for="ConfirmPassword" autocomplete="new-password" required/>
+
+    <button class="btn btn-primary w-100 mt-4">Hesap oluştur</button>
+    <div class="text-center mt-4">Zaten üye misin? <a href="/Account/Login">Giriş yap</a></div>
+</form>

@@ -1,0 +1,270 @@
+@* Dosya: Views/AdminCategory/Index.cshtml *@
+@model List<QAPortal.Models.ViewModels.Admin.CategoryListItemViewModel>
+@{
+    ViewData["Title"] = "Kategori Yönetimi";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="input-group" style="max-width: 340px;">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="categorySearchInput" class="form-control border-start-0" placeholder="Kategori adı veya açıklama ara..." />
+        </div>
+        <button type="button" class="btn btn-primary" id="btnOpenCreateModal">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Kategori Ekle
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Kategori</th>
+                    <th>Slug</th>
+                    <th>Açıklama</th>
+                    <th class="text-center">Soru Sayısı</th>
+                    <th class="text-center">Durum</th>
+                    <th class="text-end pe-4">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody id="categoryTableBody">
+                @foreach (var item in Model)
+                {
+                    <tr data-id="@item.Id">
+                        <td class="ps-4 fw-semibold">
+                            <i class="@item.IconClass text-primary me-2"></i>@item.Name
+                        </td>
+                        <td><code class="small">@item.Slug</code></td>
+                        <td class="small text-muted" style="max-width: 300px;">@(item.Description ?? "-")</td>
+                        <td class="text-center">
+                            <span class="badge text-bg-secondary rounded-pill">@item.QuestionCount</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="form-check form-switch d-inline-block">
+                                <input class="form-check-input js-toggle-active" type="checkbox" role="switch"
+                                       data-id="@item.Id" @(item.IsActive ? "checked" : "") />
+                            </div>
+                        </td>
+                        <td class="text-end pe-4">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-category" data-id="@item.Id" title="Düzenle">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger js-delete-category" data-id="@item.Id" data-name="@item.Name" title="Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Kategori Ekle / Güncelle Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="categoryModalTitle">Yeni Kategori</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="categoryForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="catId" name="Id" value="0" />
+
+                    <div class="mb-3">
+                        <label for="catName" class="form-label fw-semibold">Kategori Adı</label>
+                        <input type="text" class="form-control" id="catName" name="Name" required minlength="2" maxlength="100" placeholder="Örn: Mobil Geliştirme" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="catDescription" class="form-label fw-semibold">Açıklama</label>
+                        <textarea class="form-control" id="catDescription" name="Description" rows="3" maxlength="400" placeholder="Kısa kategori açıklaması..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="catIcon" class="form-label fw-semibold">Bootstrap İkon Sınıfı</label>
+                        <input type="text" class="form-control" id="catIcon" name="IconClass" value="bi bi-folder2-open" placeholder="Örn: bi bi-phone" />
+                        <div class="form-text">Örnekler: <code>bi bi-code-slash</code>, <code>bi bi-database</code>, <code>bi bi-cpu</code></div>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="catIsActive" name="IsActive" value="true" checked />
+                        <label class="form-check-label fw-semibold" for="catIsActive">Aktif</label>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4" id="btnSaveCategory">
+                        <i class="bi bi-check-lg me-1"></i>Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const modalEl = document.getElementById('categoryModal');
+            const categoryModal = new bootstrap.Modal(modalEl);
+            const tableBody = document.getElementById('categoryTableBody');
+            const searchInput = document.getElementById('categorySearchInput');
+            let searchTimer = null;
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+            }
+
+            async function loadCategories(search = '') {
+                const url = `/AdminCategory/GetList?search=${encodeURIComponent(search)}`;
+                const res = await fetch(url);
+                const result = await res.json();
+
+                if (!result.success) {
+                    showToast(result.message, 'danger');
+                    return;
+                }
+
+                if (!result.data || result.data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Eşleşen kategori bulunamadı.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = result.data.map(item => `
+                            <tr data-id="${item.id}">
+                                <td class="ps-4 fw-semibold">
+                                    <i class="${escapeHtml(item.iconClass)} text-primary me-2"></i>${escapeHtml(item.name)}
+                                </td>
+                                <td><code class="small">${escapeHtml(item.slug)}</code></td>
+                                <td class="small text-muted" style="max-width: 300px;">${escapeHtml(item.description || '-')}</td>
+                                <td class="text-center"><span class="badge text-bg-secondary rounded-pill">${item.questionCount}</span></td>
+                                <td class="text-center">
+                                    <div class="form-check form-switch d-inline-block">
+                                        <input class="form-check-input js-toggle-active" type="checkbox" role="switch"
+                                               data-id="${item.id}" ${item.isActive ? 'checked' : ''} />
+                                    </div>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-category" data-id="${item.id}" title="Düzenle">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger js-delete-category" data-id="${item.id}" data-name="${escapeHtml(item.name)}" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('');
+            }
+
+            // Canlı AJAX Arama (Debounce)
+            searchInput.addEventListener('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => loadCategories(searchInput.value.trim()), 250);
+            });
+
+            // Yeni Kategori Modal Aç
+            document.getElementById('btnOpenCreateModal').addEventListener('click', function () {
+                document.getElementById('categoryModalTitle').textContent = 'Yeni Kategori Ekle';
+                document.getElementById('catId').value = '0';
+                document.getElementById('catName').value = '';
+                document.getElementById('catDescription').value = '';
+                document.getElementById('catIcon').value = 'bi bi-folder2-open';
+                document.getElementById('catIsActive').checked = true;
+                categoryModal.show();
+            });
+
+            // AJAX Kaydet (Ekle / Güncelle)
+            document.getElementById('categoryForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const formData = new FormData();
+                formData.append('Id', document.getElementById('catId').value);
+                formData.append('Name', document.getElementById('catName').value);
+                formData.append('Description', document.getElementById('catDescription').value);
+                formData.append('IconClass', document.getElementById('catIcon').value);
+                formData.append('IsActive', document.getElementById('catIsActive').checked);
+
+                const res = await fetch('/AdminCategory/Save', {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': token },
+                    body: formData
+                });
+                const result = await res.json();
+
+                if (result.success) {
+                    categoryModal.hide();
+                    showToast(result.message, 'success');
+                    await loadCategories(searchInput.value.trim());
+                } else {
+                    showToast(result.message, 'danger');
+                }
+            });
+
+            // Tablo İçi Event Delegation (Düzenle, Sil, Toggle)
+            tableBody.addEventListener('click', async function (e) {
+                const editBtn = e.target.closest('.js-edit-category');
+                if (editBtn) {
+                    const id = editBtn.dataset.id;
+                    const res = await fetch(`/AdminCategory/GetById?id=${id}`);
+                    const result = await res.json();
+                    if (!result.success) {
+                        showToast(result.message, 'danger');
+                        return;
+                    }
+                    document.getElementById('categoryModalTitle').textContent = 'Kategoriyi Düzenle';
+                    document.getElementById('catId').value = result.data.id;
+                    document.getElementById('catName').value = result.data.name;
+                    document.getElementById('catDescription').value = result.data.description || '';
+                    document.getElementById('catIcon').value = result.data.iconClass || 'bi bi-folder2-open';
+                    document.getElementById('catIsActive').checked = result.data.isActive;
+                    categoryModal.show();
+                    return;
+                }
+
+                const delBtn = e.target.closest('.js-delete-category');
+                if (delBtn) {
+                    const id = delBtn.dataset.id;
+                    const name = delBtn.dataset.name;
+                    if (!confirm(`"${name}" kategorisini silmek istediğinize emin misiniz?`)) return;
+
+                    const formData = new FormData();
+                    formData.append('id', id);
+
+                    const res = await fetch('/AdminCategory/Delete', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': token },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    showToast(result.message, result.success ? 'success' : 'danger');
+                    if (result.success) await loadCategories(searchInput.value.trim());
+                }
+            });
+
+            tableBody.addEventListener('change', async function (e) {
+                const toggle = e.target.closest('.js-toggle-active');
+                if (!toggle) return;
+
+                const formData = new FormData();
+                formData.append('id', toggle.dataset.id);
+
+                const res = await fetch('/AdminCategory/ToggleActive', {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': token },
+                    body: formData
+                });
+                const result = await res.json();
+                showToast(result.message, result.success ? 'success' : 'danger');
+                if (!result.success) toggle.checked = !toggle.checked;
+            });
+        })();
+    </script>
+}

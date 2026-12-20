@@ -1,0 +1,19 @@
+@model QuestionRow
+<article class="question">
+    <div class="meta">
+        <a class="author" href="/Home/Member/@Model.UserId"><span class="avatar tone@(Model.UserId%6)">@Model.Author[..1]</span>@Model.Author</a>
+        <time>@Model.Date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</time>
+        @if (!Model.Active) { <span class="waiting">Gizli</span> }
+        else if (!Model.Approved) { <span class="waiting">Onay bekliyor</span> }
+        else if (Model.Solved) { <span class="solved">✓ Çözüldü</span> }
+    </div>
+    <h3><a href="/Question/Detail/@Model.Id">@Model.Title</a></h3>
+    <p class="excerpt">@Model.Content</p>
+    <div class="rowfoot">
+        <div class="chips">
+            <a class="topic" href="/?category=@Model.CategoryId">@Model.Category</a>
+            @foreach (var tag in Model.Tags) { <a href="/?tag=@tag.Id">#@tag.Name</a> }
+        </div>
+        <div class="metrics"><span>↑ @Model.Score oy</span><span>@Model.Replies yanıt</span><span>@Model.Views görüntüleme</span></div>
+    </div>
+</article>

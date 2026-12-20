@@ -1,0 +1,56 @@
+@model Feed
+@{
+    ViewData["Title"] = "Sorular";
+    var filter = Model.Search ?? Model.Categories.FirstOrDefault(x => x.Id == Model.Category)?.Name ?? Model.Tags.FirstOrDefault(x => x.Id == Model.Tag)?.Name;
+    var filters = new[] { ("new", "En yeni"), ("popular", "Popüler"), ("open", "Yanıtsız"), ("solved", "Çözülenler") };
+    string? Link(string sort, int page = 1) => Url.Action("Index", new { sort, page, Model.Search, Model.Category, Model.Tag });
+}
+@if (filter == null && Model.Page == 1)
+{
+    <section class="hero">
+        <div><div class="eyebrow"><i></i>YAZILIM TOPLULUĞU</div>
+            <h1>Birlikte çözelim<span>.</span></h1>
+            <p>Sorunu paylaş, yanıt bul, bildiklerini aktar.</p>
+            <a href="/Question/Ask" class="btn sunshine"><b>＋</b> Soru sor</a>
+        </div>
+        <img src="~/board.svg" alt=""/>
+    </section>
+}
+<div class="columns">
+    <section>
+        <div class="heading"><h2>@(filter == null ? "Sorular" : filter) <small>@Model.Count</small></h2>
+            @if (filter != null) { <a href="/">Filtreyi kaldır ×</a> }
+            <nav class="tabs" aria-label="Soru filtreleri">
+                @foreach (var f in filters) { <a class="@(Model.Sort == f.Item1 ? "chosen" : "")" href="@Link(f.Item1)">@f.Item2</a> }
+            </nav>
+        </div>
+        <div class="panel questions">
+            @if (Model.Rows.Count == 0)
+            {
+                <div class="empty"><h3>Burada henüz soru yok.</h3><p>Farklı bir filtre deneyebilir veya ilk soruyu sen sorabilirsin.</p><a href="/Question/Ask" class="btn btn-primary">Soru sor</a></div>
+            }
+            @foreach (var item in Model.Rows) { <partial name="_QuestionRow" model="item"/> }
+        </div>
+        @if (Model.Pages > 1)
+        {
+            <nav class="pager" aria-label="Sayfalar">
+            @for (int i = Math.Max(1, Model.Page-3); i <= Math.Min(Model.Pages, Model.Page+3); i++)
+            { <a class="btn @(i == Model.Page ? "btn-primary" : "btn-light")" href="@Link(Model.Sort,i)">@i</a> }
+            </nav>
+        }
+    </section>
+    <aside>
+        <section class="panel side">
+            <div class="heading"><h3>Kategoriler</h3><a href="/Home/Categories">Tümü →</a></div>
+            @foreach (var cat in Model.Categories.Take(7))
+            {
+                <a class="cat" href="/?category=@cat.Id"><i class="tone@(cat.Id%6)">@cat.Name.Substring(0,Math.Min(2,cat.Name.Length)).ToUpperInvariant()</i>@cat.Name <span>@cat.Count</span></a>
+            }
+        </section>
+        <section class="panel side">
+            <div class="heading"><h3>Etiketler</h3><a href="/Home/Tags">Tümü →</a></div>
+            <div class="chips">@foreach (var tag in Model.Tags.Take(10)) { <a href="/?tag=@tag.Id">#@tag.Name</a> }</div>
+        </section>
+        <div class="community"><strong>@Model.Members</strong> üye <span>·</span> <strong>@Model.Answers</strong> yanıt</div>
+    </aside>
+</div>

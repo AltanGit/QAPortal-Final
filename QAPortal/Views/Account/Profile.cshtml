@@ -1,0 +1,14 @@
+@model ProfileModel
+@{ ViewData["Title"] = "Hesap ayarları"; }
+<form class="panel formcard auth" asp-action="Profile" method="post">
+    <img src="~/mark.svg" alt="" width="44" height="44"/>
+    <h1>Hesap ayarları</h1>
+    <p>Bu bilgiler profilinde herkese görünür.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+
+    <label asp-for="FullName">Ad soyad</label>
+    <input class="form-control" asp-for="FullName" autocomplete="name" required/>
+    <label asp-for="Bio">Hakkımda</label><textarea class="form-control" asp-for="Bio" rows="5" maxlength="500"></textarea>
+    <button class="btn btn-primary w-100 mt-4">Değişiklikleri kaydet</button>
+    <div class="text-center mt-4"><a href="/Account/Password">Parolamı değiştir</a></div>
+</form>

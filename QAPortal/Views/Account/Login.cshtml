@@ -1,0 +1,16 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Giriş yap"; }
+<form class="panel formcard auth" asp-action="Login" method="post">
+    <img src="~/mark.svg" alt="" width="44" height="44"/>
+    <h1>Giriş yap</h1>
+    <p>Sorularına ve yanıtlarına kaldığın yerden devam et.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl"/>
+    <label asp-for="EmailOrUsername">E-posta veya kullanıcı adı</label>
+    <input class="form-control" asp-for="EmailOrUsername" autocomplete="username" required/>
+    <label asp-for="Password">Parola</label>
+    <input class="form-control" asp-for="Password" autocomplete="current-password" required/>
+    <label class="remember"><input asp-for="RememberMe"/> Beni hatırla</label>
+    <button class="btn btn-primary w-100 mt-4">Giriş yap</button>
+    <div class="text-center mt-4">Hesabın yok mu? <a href="/Account/Register">Üye ol</a></div>
+</form>

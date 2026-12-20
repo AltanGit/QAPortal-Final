@@ -1,0 +1,171 @@
+/* Dosya: wwwroot/css/admin.css */
+:root {
+    --sidebar-width: 260px;
+    --sidebar-bg: #103f3b;
+    --sidebar-hover: #16534d;
+    --sidebar-active: #087a68;
+    --body-bg: #f4f8f7;
+}
+
+body.admin-body {
+    background-color: var(--body-bg);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+}
+
+.admin-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.admin-sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--sidebar-bg);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1040;
+    transition: transform 0.25s ease-in-out;
+}
+
+    .admin-sidebar .brand-box {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .admin-sidebar .nav-section-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #94bcb6;
+        padding: 1rem 1.5rem 0.4rem;
+        font-weight: 700;
+    }
+
+    .admin-sidebar .nav-link {
+        color: #cbd5e1;
+        padding: 0.7rem 1.25rem;
+        margin: 0.15rem 0.75rem;
+        border-radius: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+        .admin-sidebar .nav-link:hover {
+            background-color: var(--sidebar-hover);
+            color: #ffffff;
+        }
+
+        .admin-sidebar .nav-link.active {
+            background-color: var(--sidebar-active);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+.admin-main {
+    margin-left: var(--sidebar-width);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.admin-topbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.85rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+
+.admin-content {
+    padding: 1.5rem;
+    flex: 1;
+}
+
+.kpi-card {
+    border: none;
+    border-radius: 0.9rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+    .kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    }
+
+.kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+.table > :not(caption) > * > * {
+    vertical-align: middle;
+}
+
+@media (max-width: 991.98px) {
+    .admin-sidebar {
+        transform: translateX(-100%);
+    }
+
+        .admin-sidebar.show {
+            transform: translateX(0);
+        }
+
+    .admin-main {
+        margin-left: 0;
+    }
+}
+
+.admin-sidebar{overflow-y:auto}
+.admin-sidebar .nav-link.active{box-shadow:none}
+#connection{background:#f1f5f9;border-radius:20px;padding:5px 11px;font-weight:600;font-size:12px}
+#connection.online{color:#056a50;background:#d9f8e8}
+#connection.online:before{content:'● ';color:#0ba67e}
+.fw-semibold{font-weight:600}.rounded-4{border-radius:14px}.card{border-radius:14px;overflow:hidden}
+.btn-primary,.bg-primary,.form-check-input:checked,.text-bg-primary{background:#007462!important;border-color:#007462;color:white}
+.btn-outline-primary{color:#007462;border-color:#007462}.btn-primary:hover,.btn-outline-primary:hover{background:#06574e!important;border-color:#06574e;color:white}
+.text-primary{color:#007462!important}.text-bg-success{background:#08755e;color:white}.text-bg-danger{background:#a63532;color:white}
+.text-bg-warning{background:#ffedc9;color:#89560f}.text-bg-secondary{background:#516573;color:white}.text-bg-info{background:#dbf2ff;color:#126192}
+.text-bg-light{background:#f2f6f7;color:#37514e}.kpi-icon.bg-primary{background:#daf4ed!important}
+.bi{font-family:"Segoe UI Symbol",sans-serif;font-style:normal;font-weight:600;display:inline-block;min-width:1em;text-align:center}
+.bi:before{content:'◇'}
+.admin-sidebar .bi{font-size:1.12rem}
+@media(max-width:600px){.admin-content{padding:12px}.admin-topbar{padding:12px}.admin-topbar h5{font-size:16px}}
+.bi-question-circle:before,.bi-question-circle-fill:before,.bi-patch-question-fill:before{content:'?'}
+.bi-list:before,.bi-list-ul:before{content:'☰'}
+.bi-x-lg:before{content:'×'}
+.bi-arrow-left:before{content:'←'}
+.bi-arrow-right:before,.bi-box-arrow-right:before{content:'→'}
+.bi-arrow-return-right:before{content:'↳'}
+.bi-box-arrow-up-right:before{content:'↗'}
+.bi-arrow-counterclockwise:before{content:'↺'}
+.bi-pencil-square:before{content:'✎'}
+.bi-trash:before{content:'✕'}
+.bi-check-lg:before,.bi-check-circle-fill:before,.bi-check2:before,.bi-save:before{content:'✓'}
+.bi-plus-lg:before,.bi-folder-plus:before{content:'＋'}
+.bi-star-fill:before{content:'★'}
+.bi-tags:before{content:'#'}
+.bi-people:before,.bi-people-fill:before{content:'♙'}
+.bi-search:before{content:'⌕'}
+.bi-speedometer2:before{content:'◫'}
+.bi-chat-left-text:before,.bi-chat-left-dots-fill:before,.bi-chat-dots:before{content:'▤'}
+.bi-folder2-open:before{content:'▱'}
+.bi-hourglass-split:before,.bi-clock-history:before{content:'◷'}
+.bi-exclamation-circle-fill:before,.bi-exclamation-triangle-fill:before{content:'!'}
+.bi-eye:before{content:'◉'}
+.bi-code-slash:before{content:'‹›'}

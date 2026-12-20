@@ -1,0 +1,20 @@
+@model MemberPage
+@{ ViewData["Title"] = Model.Author.FullName; }
+<section class="panel profile">
+    <div class="heading"><h1>@Model.Author.FullName</h1>
+        @if (Model.Mine) { <a class="btn btn-primary" href="/Account/Profile">Profili düzenle</a> }
+    </div>
+    <p>@@@Model.Author.UserName · @Model.Author.CreatedAt.ToString("dd.MM.yyyy") tarihinden beri üye</p>
+    @Model.Author.Bio
+</section>
+<div class="columns">
+    <section><h2>Sorular <small>@Model.Questions.Count</small></h2>
+    <div class="panel questions">
+        @foreach (var row in Model.Questions) { <partial name="_QuestionRow" model="row"/> }
+        @if (!Model.Questions.Any()) { <div class="empty">Henüz soru yok.</div> }
+    </div></section>
+    <aside class="panel side"><h3>Yanıtlar · @Model.Answers.Count</h3>
+    @foreach (var answer in Model.Answers)
+    { <a class="related" href="/Question/Detail/@answer.QuestionId#answer-@answer.Id">@(answer.IsAccepted ? "✓ " : "")@answer.Question.Title</a> }
+    </aside>
+</div>

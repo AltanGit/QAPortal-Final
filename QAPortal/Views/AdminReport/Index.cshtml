@@ -1,0 +1,32 @@
+@model List<Report>
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "İçerik bildirimleri"; }
+<div class="d-flex gap-2 mb-4 flex-wrap">
+@foreach (var pair in new[]{("Pending","Bekleyen"),("Reviewed","İncelenen"),("Dismissed","Reddedilen"),("All","Tümü")})
+{
+    <a class="btn @(ViewBag.Filter == pair.Item1 ? "btn-primary" : "btn-light")" href="/AdminReport?status=@pair.Item1">@pair.Item2</a>
+}
+</div>
+@if (!Model.Any()) { <div class="card p-4">Bu filtrede bildirim yok.</div> }
+@foreach (var report in Model)
+{
+    <section class="card p-4 mb-3 shadow-sm border-0">
+        <div class="small text-muted">@report.ReporterUser.FullName · @report.CreatedAt.ToString("dd.MM.yyyy HH:mm") · @(report.Status == "Pending" ? "Bekliyor" : report.Status == "Reviewed" ? "İncelendi" : "Reddedildi")</div>
+        <h5 class="my-3 text-break">@report.Reason</h5>
+        <p class="text-break">@(report.Question?.Title ?? report.Answer?.Content)</p>
+        <div class="mb-3">
+            <a href="/Question/Detail/@(report.QuestionId ?? report.Answer?.QuestionId)#answer-@report.AnswerId">İçeriği aç ↗</a>
+            @if (report.QuestionId.HasValue) { <a class="ms-3" href="/AdminQuestion/Edit/@report.QuestionId">Soruyu yönet</a> }
+            else { <a class="ms-3" href="/AdminAnswer?answerId=@report.AnswerId">Yanıtı yönet</a> }
+        </div>
+        @if (report.Status == "Pending")
+        {
+            <form asp-action="Resolve" method="post" class="d-flex gap-2 flex-wrap">
+                <input type="hidden" name="id" value="@report.Id"/>
+                <input aria-label="İnceleme notu" name="note" class="form-control" placeholder="İnceleme notunuzu yazın" maxlength="500"/>
+                <button name="status" value="Reviewed" class="btn btn-primary">İncelemeyi tamamla</button>
+                <button name="status" value="Dismissed" class="btn btn-outline-secondary">Bildirimi reddet</button>
+            </form>
+        }
+        else { <p class="mb-0 text-muted">@report.AdminNote</p> }
+    </section>
+}

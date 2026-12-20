@@ -1,0 +1,59 @@
+@{
+    var current = ViewContext.RouteData.Values["action"]?.ToString();
+    var signed = User.Identity?.IsAuthenticated == true;
+    var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>@ViewData["Title"] · QAPortal</title>
+    <link rel="icon" href="~/mark.svg" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+    <a class="brand" href="/"><img src="~/mark.svg" width="34" height="34" alt=""/>QA<span>Portal</span></a>
+    <nav class="mainlinks" aria-label="Ana menü">
+        <a class="@(current == "Index" ? "here" : "")" href="/">Sorular</a>
+        <a class="@(current == "Categories" ? "here" : "")" href="/Home/Categories">Kategoriler</a>
+        <a class="@(current == "Tags" ? "here" : "")" href="/Home/Tags">Etiketler</a>
+    </nav>
+    <form class="searchbox" action="/" method="get" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input name="search" type="search" aria-label="Soru ara" placeholder="Sorularda ara" maxlength="150" value="@Context.Request.Query["search"]"/>
+        <kbd>/</kbd>
+    </form>
+    <div class="actions">
+        @if (signed)
+        {
+            <a class="btn btn-primary" href="/Question/Ask">+ Soru sor</a>
+            <div class="dropdown">
+                <button type="button" class="avatar" data-bs-toggle="dropdown" aria-label="Üye menüsü">@User.Identity?.Name?.Substring(0,1).ToUpper()</button>
+                <div class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <strong class="dropdown-header">@@@User.Identity?.Name</strong>
+                    <a class="dropdown-item" href="/Home/Member/@uid">Profilim ve sorularım</a>
+                    <a class="dropdown-item" href="/Account/Profile">Hesap ayarları</a>
+                    @if (User.IsInRole("Admin")) { <a class="dropdown-item" href="/Admin">Yönetim paneli</a> }
+                    <form asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item text-danger">Çıkış yap</button></form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <a href="/Account/Login">Giriş yap</a><a class="btn btn-primary" href="/Account/Register">Üye ol</a>
+        }
+    </div>
+</div></header>
+<main class="wrap content">
+    @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+    @if (TempData["ErrorMessage"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    @RenderBody()
+</main>
+<footer class="wrap"><strong>QAPortal</strong><span>© @DateTime.Now.Year Altan Duran</span><a href="/Home/Categories">Kategoriler</a><a href="/Home/Tags">Etiketler</a></footer>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body></html>

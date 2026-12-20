@@ -1,0 +1,95 @@
+@* Dosya: Views/AdminQuestion/Edit.cshtml *@
+@model QAPortal.Models.ViewModels.Admin.QuestionEditViewModel
+@{
+    ViewData["Title"] = "Soru Düzenle";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Soru Detaylarını Düzenle (#@Model.Id)</h6>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"></select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Content" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Content" class="form-control" rows="6"></textarea>
+                        <span asp-validation-for="Content" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold d-block">Etiketler</label>
+                        <div class="d-flex flex-wrap gap-2 p-3 bg-light rounded-3 border">
+                            @foreach (var tag in Model.AvailableTags)
+                            {
+                                var tagId = int.Parse(tag.Value);
+                                var isChecked = Model.SelectedTagIds.Contains(tagId);
+                                <div class="form-check form-check-inline m-0">
+                                    <input class="btn-check" type="checkbox" name="SelectedTagIds" value="@tag.Value"
+                                           id="tag_@tag.Value" @(isChecked ? "checked" : "") autocomplete="off" />
+                                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="tag_@tag.Value">
+                                        #@tag.Text
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsApproved" class="form-check-input" />
+                                <label asp-for="IsApproved" class="form-check-label fw-semibold"></label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsSolved" disabled title="Yanıtlardan belirlenir" class="form-check-input" />
+                                <label asp-for="IsSolved" disabled title="Yanıtlardan belirlenir" class="form-check-label fw-semibold"></label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-1"></i>Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

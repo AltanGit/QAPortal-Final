@@ -1,0 +1,29 @@
+@model Editor
+@{ var edit = Model.Id > 0; ViewData["Title"] = edit ? "Soruyu düzenle" : "Soru sor"; }
+<div class="columns">
+<form class="panel formcard" asp-action="@(edit ? "Edit" : "Ask")" method="post">
+    <a href="/">← Sorular</a>
+    <h1>@ViewData["Title"]</h1>
+    <div asp-validation-summary="All"></div>
+    <input type="hidden" asp-for="Id"/>
+    <label asp-for="Title">Başlık</label>
+    <input class="form-control" asp-for="Title" placeholder="Örneğin, EF Core ile sayfalama nasıl yapılır?" required minlength="10" maxlength="200"/>
+    <label asp-for="CategoryId">Kategori</label>
+    <select class="form-select" asp-for="CategoryId" required>
+        <option value="">Kategori seç</option>
+        @foreach (var cat in Model.Categories) { <option value="@cat.Id">@cat.Name</option> }
+    </select>
+    <label asp-for="Content">Sorunun ayrıntıları</label>
+    <textarea class="form-control" asp-for="Content" required rows="9" minlength="20" maxlength="12000" placeholder="Beklediğin sonucu, denediklerini ve varsa hata mesajını yaz."></textarea>
+    <fieldset class="mt-4"><legend>Etiketler · En fazla 5</legend>
+        @foreach (var t in Model.Options)
+        {
+            <label class="pick"><input type="checkbox" name="Tags" value="@t.Id" checked="@Model.Tags.Contains(t.Id)"/> #@t.Name</label>
+        }
+    </fieldset>
+    <button class="btn btn-primary mt-4">Onaya gönder</button>
+</form>
+<aside class="panel side"><h3>İyi bir soru için</h3>
+    <p>Başlıkta tek bir soruna odaklan. Dil ve sürüm bilgilerini ekle. Kod örneğinden parolaları ve kişisel bilgileri çıkar.</p>
+    <p>Yeni ve düzenlenmiş sorular onaydan sonra yayınlanır. Durumu profilinden takip edebilirsin.</p>
+</aside></div>

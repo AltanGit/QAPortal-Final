@@ -1,0 +1,26 @@
+name: QAPortal
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build QAPortal.sln -c Release
+      - name: SQL Server LocalDB
+        shell: pwsh
+        run: |
+          $instances = sqllocaldb info
+          if ($instances -notcontains 'MSSQLLocalDB') { sqllocaldb create MSSQLLocalDB }
+          sqllocaldb start MSSQLLocalDB
+      - run: dotnet run --project tests/PortalSmoke -c Release

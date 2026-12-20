@@ -1,0 +1,278 @@
+@* Dosya: Views/AdminQuestion/Index.cshtml *@
+@model List<QAPortal.Models.ViewModels.Admin.QuestionListItemViewModel>
+@{
+    ViewData["Title"] = "Soru Yönetimi";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var categories = ViewBag.Categories as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    var selectedApproved = Context.Request.Query["isApproved"].ToString();
+}
+
+@Html.AntiForgeryToken()
+
+<div class="card border-0 shadow-sm rounded-4">
+    <!-- Canlı AJAX Filtre Barı -->
+    <div class="card-header bg-white border-bottom py-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="questionSearchInput" class="form-control border-start-0" placeholder="Başlık, içerik veya yazar ara..." />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select id="filterCategory" class="form-select">
+                    <option value="">Tüm Kategoriler</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.Value" selected="@(Context.Request.Query["categoryId"] == cat.Value)">@cat.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select id="filterApproval" class="form-select">
+                    <option value="">Tüm Onaylar</option>
+                    <option value="true" selected="@(selectedApproved == "true" ? "selected" : null)">Onaylı</option>
+                    <option value="false" selected="@(selectedApproved == "false" ? "selected" : null)">Onay Bekleyen</option>
+                </select>
+            </div>
+            <div class="col-md-2 text-md-end">
+                <button type="button" id="btnResetFilters" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Sıfırla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Soru & Etiketler</th>
+                    <th>Kategori</th>
+                    <th>Yazar</th>
+                    <th class="text-center">İstatistik</th>
+                    <th class="text-center">Onay</th>
+                    <th class="text-center">Aktif</th>
+                    <th class="text-end pe-4">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody id="questionTableBody">
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Kayıtlı soru bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var q in Model)
+                    {
+                        <tr data-id="@q.Id">
+                            <td class="ps-4" style="max-width: 340px;">
+                                <div class="fw-semibold text-dark text-truncate" title="@q.Title">
+                                    @if (q.IsSolved)
+                                    {
+                                        <i class="bi bi-check-circle-fill text-success me-1" title="Çözüldü"></i>
+                                    }
+                                    @q.Title
+                                </div>
+                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                    @foreach (var tag in q.Tags)
+                                    {
+                                        <span class="badge text-bg-light border text-secondary fw-normal">#@tag</span>
+                                    }
+                                    <span class="small text-muted ms-1">@q.CreatedAt.ToString("dd.MM.yyyy")</span>
+                                </div>
+                            </td>
+                            <td><span class="badge text-bg-light border text-dark">@q.CategoryName</span></td>
+                            <td class="small text-muted">@q.AuthorName</td>
+                            <td class="text-center small text-nowrap">
+                                <span class="me-2" title="Cevap"><i class="bi bi-chat-dots text-primary"></i> @q.AnswerCount</span>
+                                <span class="me-2" title="Görüntülenme"><i class="bi bi-eye text-secondary"></i> @q.ViewCount</span>
+                                <span title="Oy Skoru"><i class="bi bi-hand-thumbs-up text-success"></i> @q.VoteScore</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input js-toggle-approve" type="checkbox" role="switch"
+                                           data-id="@q.Id" @(q.IsApproved ? "checked" : "") />
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input js-toggle-active" type="checkbox" role="switch"
+                                           data-id="@q.Id" @(q.IsActive ? "checked" : "") />
+                                </div>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a asp-controller="AdminQuestion" asp-action="Edit" asp-route-id="@q.Id"
+                                   class="btn btn-sm btn-outline-primary me-1" title="Düzenle">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger js-delete-question"
+                                        data-id="@q.Id" data-title="@q.Title" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const tableBody = document.getElementById('questionTableBody');
+            const searchInput = document.getElementById('questionSearchInput');
+            const categorySelect = document.getElementById('filterCategory');
+            const approvalSelect = document.getElementById('filterApproval');
+            let searchTimer = null;
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+            }
+
+            function formatDate(isoString) {
+                const d = new Date(isoString);
+                return d.toLocaleDateString('tr-TR');
+            }
+
+            async function loadQuestions() {
+                const params = new URLSearchParams();
+                if (searchInput.value.trim()) params.append('search', searchInput.value.trim());
+                if (categorySelect.value) params.append('categoryId', categorySelect.value);
+                if (approvalSelect.value) params.append('isApproved', approvalSelect.value);
+
+                const res = await fetch(`/AdminQuestion/Search?${params.toString()}`);
+                const result = await res.json();
+
+                if (!result.success) {
+                    showToast(result.message, 'danger');
+                    return;
+                }
+
+                if (!result.data || result.data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Filtreye uygun soru bulunamadı.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = result.data.map(q => {
+                    const tagsHtml = (q.tags || []).map(t => `<span class="badge text-bg-light border text-secondary fw-normal">#${escapeHtml(t)}</span>`).join('');
+                    const solvedIcon = q.isSolved ? '<i class="bi bi-check-circle-fill text-success me-1" title="Çözüldü"></i>' : '';
+
+                    return `
+                        <tr data-id="${q.id}">
+                            <td class="ps-4" style="max-width: 340px;">
+                                <div class="fw-semibold text-dark text-truncate" title="${escapeHtml(q.title)}">
+                                    ${solvedIcon}${escapeHtml(q.title)}
+                                </div>
+                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                    ${tagsHtml}
+                                    <span class="small text-muted ms-1">${formatDate(q.createdAt)}</span>
+                                </div>
+                            </td>
+                            <td><span class="badge text-bg-light border text-dark">${escapeHtml(q.categoryName)}</span></td>
+                            <td class="small text-muted">${escapeHtml(q.authorName)}</td>
+                            <td class="text-center small text-nowrap">
+                                <span class="me-2" title="Cevap"><i class="bi bi-chat-dots text-primary"></i> ${q.answerCount}</span>
+                                <span class="me-2" title="Görüntülenme"><i class="bi bi-eye text-secondary"></i> ${q.viewCount}</span>
+                                <span title="Oy Skoru"><i class="bi bi-hand-thumbs-up text-success"></i> ${q.voteScore}</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input js-toggle-approve" type="checkbox" role="switch"
+                                           data-id="${q.id}" ${q.isApproved ? 'checked' : ''} />
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input js-toggle-active" type="checkbox" role="switch"
+                                           data-id="${q.id}" ${q.isActive ? 'checked' : ''} />
+                                </div>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a href="/AdminQuestion/Edit/${q.id}" class="btn btn-sm btn-outline-primary me-1" title="Düzenle">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger js-delete-question"
+                                        data-id="${q.id}" data-title="${escapeHtml(q.title)}" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            searchInput.addEventListener('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(loadQuestions, 250);
+            });
+            categorySelect.addEventListener('change', loadQuestions);
+            approvalSelect.addEventListener('change', loadQuestions);
+
+            document.getElementById('btnResetFilters').addEventListener('click', function () {
+                searchInput.value = '';
+                categorySelect.value = '';
+                approvalSelect.value = '';
+                loadQuestions();
+            });
+
+            tableBody.addEventListener('change', async function (e) {
+                const approveToggle = e.target.closest('.js-toggle-approve');
+                if (approveToggle) {
+                    const formData = new FormData();
+                    formData.append('id', approveToggle.dataset.id);
+                    const res = await fetch('/AdminQuestion/ToggleApprove', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': token },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    showToast(result.message, result.success ? 'success' : 'danger');
+                    if (!result.success) approveToggle.checked = !approveToggle.checked;
+                    return;
+                }
+
+                const activeToggle = e.target.closest('.js-toggle-active');
+                if (activeToggle) {
+                    const formData = new FormData();
+                    formData.append('id', activeToggle.dataset.id);
+                    const res = await fetch('/AdminQuestion/ToggleActive', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': token },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    showToast(result.message, result.success ? 'success' : 'danger');
+                    if (!result.success) activeToggle.checked = !activeToggle.checked;
+                }
+            });
+
+            tableBody.addEventListener('click', async function (e) {
+                const delBtn = e.target.closest('.js-delete-question');
+                if (!delBtn) return;
+
+                if (!confirm(`"${delBtn.dataset.title}" sorusunu ve tüm cevaplarını silmek istediğinize emin misiniz?`)) return;
+
+                const formData = new FormData();
+                formData.append('id', delBtn.dataset.id);
+
+                const res = await fetch('/AdminQuestion/Delete', {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': token },
+                    body: formData
+                });
+                const result = await res.json();
+                showToast(result.message, result.success ? 'success' : 'danger');
+                if (result.success) await loadQuestions();
+            });
+        })();
+    </script>
+}

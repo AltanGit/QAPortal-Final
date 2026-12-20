@@ -1,0 +1,15 @@
+@model List<Topic>
+@{
+    var tags = ViewContext.RouteData.Values["action"]?.ToString() == "Tags";
+    ViewData["Title"] = tags ? "Etiketler" : "Kategoriler";
+}
+<div class="heading"><h1>@ViewData["Title"]</h1><a href="/Question/Ask" class="btn btn-primary">Soru sor</a></div>
+<div class="topicgrid">
+    @foreach (var item in Model)
+    {
+        <a href="/?@(tags ? "tag" : "category")=@item.Id" class="panel side">
+            <h3>@(tags ? "#" : "")@item.Name</h3><p>@item.Description</p><strong>@item.Count soru →</strong>
+        </a>
+    }
+</div>
+@if (!Model.Any()) { <div class="panel empty">Henüz kayıt yok.</div> }

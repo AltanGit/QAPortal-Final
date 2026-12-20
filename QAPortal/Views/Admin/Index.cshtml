@@ -1,0 +1,163 @@
+@* Dosya: Views/Admin/Index.cshtml *@
+@model QAPortal.Models.ViewModels.Admin.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Genel bakış";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<!-- KPI İstatistik Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Toplam Soru</div>
+                    <h2 class="fw-bold mb-0 mt-1"><span data-stat="questions">@Model.TotalQuestions</span></h2>
+                    <small class="text-muted">@Model.TotalCategories kategori • @Model.TotalTags etiket</small>
+                </div>
+                <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-question-circle-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Onay Bekleyen</div>
+                    <h2 class="fw-bold mb-0 mt-1 text-warning"><span data-stat="pending">@Model.PendingQuestions</span></h2>
+                    <a asp-controller="AdminQuestion" asp-action="Index" asp-route-isApproved="false" class="small text-decoration-none">
+                        İncele <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Toplam Cevap</div>
+                    <h2 class="fw-bold mb-0 mt-1 text-success"><span data-stat="answers">@Model.TotalAnswers</span></h2>
+                    <small class="text-muted"><span data-stat="reports">@Model.PendingReports</span> bekleyen şikayet</small>
+                </div>
+                <div class="kpi-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-chat-left-dots-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Kayıtlı Üye</div>
+                    <h2 class="fw-bold mb-0 mt-1 text-info"><span data-stat="users">@Model.TotalUsers</span></h2>
+                    <a asp-controller="AdminUser" asp-action="Index" class="small text-decoration-none">
+                        Üyeleri yönet <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="kpi-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex align-items-center flex-wrap justify-content-between bg-white p-3 mb-4 rounded-3 shadow-sm gap-2">
+    <div><strong>Canlı hareketler</strong> <span id="activity" class="ms-2 text-muted small" aria-live="polite">Yeni işlem bekleniyor.</span></div>
+    <a asp-controller="AdminReport" asp-action="Index" class="small text-decoration-none">Bildirimleri incele →</a>
+</div>
+<!-- Hızlı İşlemler + Son Eklenen Sorular -->
+<div class="row g-4">
+    <div class="col-lg-12">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Son Eklenen Sorular</h6>
+                    <small class="text-muted">Platforma eklenen son 6 soru ve onay durumları</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-controller="AdminCategory" asp-action="Index" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-folder-plus me-1"></i>Kategoriler
+                    </a>
+                    <a asp-controller="AdminQuestion" asp-action="Index" class="btn btn-primary btn-sm">
+                        <i class="bi bi-list-ul me-1"></i>Tüm Sorular
+                    </a>
+                </div>
+            </div>
+            <div id="recentQuestions" class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Soru Başlığı</th>
+                            <th>Kategori</th>
+                            <th>Yazar</th>
+                            <th class="text-center">Cevap</th>
+                            <th class="text-center">Onay</th>
+                            <th class="text-center">Çözüm</th>
+                            <th>Tarih</th>
+                            <th class="text-end pe-4">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentQuestions.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">Henüz soru eklenmemiş.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var q in Model.RecentQuestions)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-semibold" style="max-width: 320px;">
+                                        <div class="text-truncate" title="@q.Title">@q.Title</div>
+                                    </td>
+                                    <td><span class="badge text-bg-light border text-dark">@q.CategoryName</span></td>
+                                    <td class="small text-muted">@q.AuthorName</td>
+                                    <td class="text-center"><span class="badge text-bg-secondary rounded-pill">@q.AnswerCount</span></td>
+                                    <td class="text-center">
+                                        @if (q.IsApproved)
+                                        {
+                                            <span class="badge text-bg-success">Onaylı</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-warning">Bekliyor</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (q.IsSolved)
+                                        {
+                                            <span class="badge text-bg-primary"><i class="bi bi-check2 me-1"></i>Çözüldü</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-light text-muted border">Açık</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@q.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="text-end pe-4">
+                                        <a asp-controller="AdminQuestion" asp-action="Edit" asp-route-id="@q.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
