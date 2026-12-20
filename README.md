@@ -1,5 +1,9 @@
 # QAPortal
 
+## Proje Tanıtım Videosu
+
+[▶ YouTube üzerinden izle](BURAYA_VIDEO_LINKINI_YAPISTIR)
+
 **Altan Duran · İnternet Programcılığı I · Soru ve Cevap Portalı**
 
 Bir yazılım sorusunu yayın onayından kabul edilen yanıta kadar takip eden ASP.NET Core MVC uygulaması. Üyeler kendi içeriklerini yönetir. Yöneticiler yayın sırasını, bildirimleri ve hesap yetkilerini ayrı bir panelden denetler.
