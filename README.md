@@ -2,7 +2,7 @@
 
 ## Proje Tanıtım Videosu
 
-[▶ YouTube üzerinden izle](BURAYA_VIDEO_LINKINI_YAPISTIR)
+[▶ YouTube üzerinden izle](https://youtu.be/lD3E61gphlA)
 
 **Altan Duran · İnternet Programcılığı I · Soru ve Cevap Portalı**
 
