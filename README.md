@@ -2,7 +2,7 @@
 
 ## Proje Tanıtım Videosu
 
-[▶ YouTube üzerinden izle](https://youtu.be/lD3E61gphlA)
+[▶ YouTube üzerinden izle](https://youtu.be/_e2IbSBIwRg)
 
 **Altan Duran · İnternet Programcılığı I · Soru ve Cevap Portalı**
 
